@@ -1,0 +1,20 @@
+name: menu-service
+
+on:
+  push:
+    paths:
+      - "services/menu-service/**"
+      - ".github/workflows/menu-service.yml"
+  pull_request:
+    paths:
+      - "services/menu-service/**"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: "10.0.x"
+      - run: dotnet build services/menu-service/MenuService.Api/MenuService.Api.csproj

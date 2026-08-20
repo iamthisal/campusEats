@@ -1,0 +1,80 @@
+services:
+  user-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: ${USER_DB_NAME}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "5433:5432"
+    volumes:
+      - user-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${USER_DB_NAME}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  menu-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: ${MENU_DB_NAME}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "5434:5432"
+    volumes:
+      - menu-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${MENU_DB_NAME}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  user-service:
+    build:
+      context: ./services/user-service/UserService.Api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__Default: Host=user-db;Database=${USER_DB_NAME};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+      Jwt__Key: ${JWT_KEY}
+      Jwt__Issuer: ${JWT_ISSUER}
+      Jwt__Audience: ${JWT_AUDIENCE}
+    depends_on:
+      user-db:
+        condition: service_healthy
+    ports:
+      - "5066:8080"
+
+  menu-service:
+    build:
+      context: ./services/menu-service/MenuService.Api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__Default: Host=menu-db;Database=${MENU_DB_NAME};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+      Jwt__Key: ${JWT_KEY}
+      Jwt__Issuer: ${JWT_ISSUER}
+      Jwt__Audience: ${JWT_AUDIENCE}
+    depends_on:
+      menu-db:
+        condition: service_healthy
+    ports:
+      - "5067:8080"
+
+  frontend:
+    build:
+      context: ./campuseats-dashboard
+      args:
+        VITE_USER_API_URL: http://localhost:5066
+        VITE_MENU_API_URL: http://localhost:5067
+    depends_on:
+      - user-service
+      - menu-service
+    ports:
+      - "5173:80"
+
+volumes:
+  user-db-data:
+  menu-db-data:

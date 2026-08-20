@@ -1,0 +1,20 @@
+name: user-service
+
+on:
+  push:
+    paths:
+      - "services/user-service/**"
+      - ".github/workflows/user-service.yml"
+  pull_request:
+    paths:
+      - "services/user-service/**"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: "10.0.x"
+      - run: dotnet build services/user-service/UserService.Api/UserService.Api.csproj
